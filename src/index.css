@@ -1,0 +1,237 @@
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;650;800&family=JetBrains+Mono:wght@400;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Cairo", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer utilities {
+  .no-print {
+    @media print {
+      display: none !important;
+    }
+  }
+}
+
+@page {
+  size: A4;
+  margin: 10mm;
+}
+
+/* Global Dark Theme Settings Overrides */
+:root {
+  background-color: #0b0f19 !important;
+}
+
+body {
+  background-color: #0b0f19 !important;
+  color: #f1f5f9 !important;
+}
+
+/* Base application wrapper */
+.min-h-screen,
+.h-screen,
+.bg-slate-50 {
+  background-color: #0b0f19 !important;
+}
+
+/* Secondary & Outer Layout background elements */
+.bg-slate-100 {
+  background-color: #0f172a !important;
+}
+
+/* Sidebar, Content Cards, Modals */
+.bg-white,
+div.bg-white,
+header.bg-white,
+aside.bg-white,
+form.bg-white,
+main.bg-white {
+  background-color: #121824 !important; /* Elegant midnight blue/charcoal hybrid */
+}
+
+/* Subtle highlights or alternate list items */
+.bg-slate-50\/55,
+.bg-slate-50\/50,
+.bg-slate-50\/40,
+.bg-slate-50 {
+  background-image: none !important;
+  background-color: rgba(30, 41, 59, 0.45) !important;
+}
+
+/* Input Fields and Select Dropdowns styling globally */
+input,
+select,
+textarea,
+datalist {
+  background-color: #0f172a !important;
+  color: #ffffff !important;
+  border-color: #1e293b !important;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: #10b981 !important; /* Radiant Emerald Focus border */
+  box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.2) !important;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #64748b !important;
+}
+
+/* High Contrast Borders */
+.border,
+.border-slate-200,
+.border-slate-150,
+.border-slate-100,
+.border-slate-300,
+div.border-slate-200,
+td.border-slate-100,
+th.border-slate-100 {
+  border-color: #1e293b !important;
+}
+
+.border-b-white,
+.border-b-slate-150 {
+  border-bottom-color: #1e293b !important;
+}
+
+.border-l-slate-200 {
+  border-left-color: #1e293b !important;
+}
+
+.border-r-slate-200 {
+  border-right-color: #1e293b !important;
+}
+
+.border-t-slate-100 {
+  border-top-color: #1e293b !important;
+}
+
+/* Typography elements */
+.text-slate-950,
+.text-slate-900,
+.text-slate-850,
+.text-slate-800,
+.text-slate-750,
+h1, h2, h3, h4, h5, h6 {
+  color: #f8fafc !important; /* Smooth Crisp polar white */
+}
+
+.text-slate-700,
+.text-slate-650,
+.text-slate-600 {
+  color: #cbd5e1 !important; /* Soft ice-silver */
+}
+
+.text-slate-500,
+.text-slate-450,
+.text-slate-450,
+.text-slate-400 {
+  color: #94a3b8 !important; /* Cool grey tint */
+}
+
+/* Table Hover effects and scrollbar sliders */
+tbody tr:hover,
+.hover\:bg-slate-50:hover,
+.hover\:bg-slate-100:hover,
+.hover\:bg-slate-50\/50:hover {
+  background-color: #1e293b !important;
+}
+
+/* Accent Buttons & Selection badging */
+.bg-emerald-50 {
+  background-color: rgba(16, 185, 129, 0.12) !important;
+  border-color: rgba(16, 185, 129, 0.3) !important;
+}
+
+.text-emerald-700,
+.text-emerald-600 {
+  color: #34d399 !important; /* High brightness active emerald */
+}
+
+/* Mobile active tabs state */
+button.bg-emerald-50 {
+  background-color: rgba(16, 185, 129, 0.25) !important;
+  color: #34d399 !important;
+}
+
+/* Warnings and Low Stock tags */
+.bg-amber-50 {
+  background-color: rgba(245, 158, 11, 0.12) !important;
+  border-color: rgba(245, 158, 11, 0.25) !important;
+}
+.text-amber-800 {
+  color: #fbbf24 !important;
+}
+
+/* Errors & expense labels */
+.bg-rose-50 {
+  background-color: rgba(244, 63, 94, 0.12) !important;
+  border-color: rgba(244, 63, 94, 0.25) !important;
+}
+.text-rose-600,
+.text-rose-700,
+.text-rose-800 {
+  color: #f87171 !important;
+}
+
+/* Assistant Intelligence boxes overrides */
+.prose {
+  color: #e2e8f0 !important;
+}
+.prose strong {
+  color: #34d399 !important;
+}
+
+/* Modal layers */
+.bg-slate-900\/60 {
+  background-color: rgba(2, 6, 17, 0.75) !important;
+}
+
+/* PRINTER FRIENDLY FORCE DEFAULT COLORS ON INVOICE PRINTS */
+@media print {
+  body, html, #root {
+    background-color: white !important;
+    background: white !important;
+    color: black !important;
+  }
+  
+  .bg-white,
+  div.bg-white,
+  .bg-slate-50,
+  div.bg-slate-50,
+  aside,
+  header {
+    background-color: white !important;
+    background: white !important;
+    color: black !important;
+  }
+
+  .text-white,
+  .text-slate-800,
+  .text-slate-900,
+  .text-slate-700,
+  .text-slate-500,
+  p, h1, h2, h3, h4, span, td, th {
+    color: black !important;
+  }
+
+  .text-emerald-800,
+  .text-emerald-700 {
+    color: #065f46 !important;
+  }
+
+  .border,
+  .border-slate-100,
+  .border-slate-200 {
+    border-color: #cbd5e1 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "ريفانا",
+  "description": "نظام محاسبي متكامل مصمم خصيصاً لإدارة مبيعات ومستودعات بيجامات الأطفال بالجملة في سوريا B2B (ريفانا)، يتميز بمزامنة ذكية وتحليلات متقدمة.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
