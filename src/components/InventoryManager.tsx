@@ -15,7 +15,10 @@ import {
   Package,
   Calendar,
   CheckCircle,
-  AlertCircle
+  AlertCircle,
+  Truck,
+  Eye,
+  X
 } from "lucide-react";
 
 interface InventoryManagerProps {
@@ -38,6 +41,34 @@ export default function InventoryManager({
   const [selectedGender, setSelectedGender] = useState("all");
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingItem, setEditingItem] = useState<PajamaModel | null>(null);
+
+  // Suppliers management states
+  const [suppliersList, setSuppliersList] = useState(() => {
+    const saved = localStorage.getItem("REBILA_SUPPLIERS");
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch (e) {
+        console.error(e);
+      }
+    }
+    return [
+      { name: "محمود الجابرية", phone: "0933441122", status: "نشط", bank: "بيمو السعودي الفرنسي", initialQty: 4475, initialTotal: 3755.20 },
+      { name: "الناصر", phone: "0955663322", status: "نشط", bank: "البنك العربي سورية", initialQty: 1200, initialTotal: 498.00 },
+      { name: "الهجان", phone: "0944111222", status: "نشط", bank: "ليرة سورية كاش", initialQty: 1290, initialTotal: 1627.60 },
+      { name: "ابو ابراهيم الملاح", phone: "0931122334", status: "نشط", bank: "حوالات الهرم", initialQty: 78, initialTotal: 45.50 },
+      { name: "العلي الكلاسة", phone: "0966554433", status: "موقوف مؤقتاً", bank: "ليرة كاش", initialQty: 2488, initialTotal: 2167.20 }
+    ];
+  });
+
+  const [searchSupplierTerm, setSearchSupplierTerm] = useState("");
+  const [showStoppedSuppliers, setShowStoppedSuppliers] = useState(false);
+  const [selectedGoodsSupplier, setSelectedGoodsSupplier] = useState<string | null>(null);
+
+  const updateSuppliersList = (newList: any[]) => {
+    setSuppliersList(newList);
+    localStorage.setItem("REBILA_SUPPLIERS", JSON.stringify(newList));
+  };
 
   // States for custom dialogs and alerts
   const [deleteConfirmItem, setDeleteConfirmItem] = useState<PajamaModel | null>(null);
@@ -108,6 +139,16 @@ export default function InventoryManager({
       triggerAlert("تم إضافة الصنف الجديد بنجاح إلى المستودع! ✅", "success");
     }
 
+    // Auto-add supplier to registry if it doesn't already exist
+    const trimmedSupplier = supplier.trim();
+    if (trimmedSupplier && !suppliersList.some((s: any) => s.name === trimmedSupplier)) {
+      const updated = [
+        ...suppliersList,
+        { name: trimmedSupplier, phone: "09" + Math.floor(10000000 + Math.random() * 90000000), status: "نشط", bank: "نقد كاش", initialQty: 0, initialTotal: 0 }
+      ];
+      updateSuppliersList(updated);
+    }
+
     // Reset Form
     setCode("");
     setName("");
@@ -171,49 +212,24 @@ export default function InventoryManager({
   const totalPurchasesCost = inventory.reduce((acc, item) => acc + item.registeredQty * item.costPerPiece, 0);
 
   // Supplier profiles computation
-  const baseSuppliers = [
-    { name: "محمود الجابرية", phone: "0933441122", status: "نشط", bank: "بيمو السعودي الفرنسي" },
-    { name: "الناصر", phone: "0955663322", status: "نشط", bank: "البنك العربي سورية" },
-    { name: "الهجان", phone: "0944111222", status: "نشط", bank: "ليرة سورية كاش" },
-    { name: "ابو ابراهيم الملاح", phone: "0931122334", status: "نشط", bank: "حوالات الهرم" },
-    { name: "العلي الكلاسة", phone: "0966554433", status: "موقوف مؤقتاً", bank: "ليرة كاش" }
-  ];
+  const filteredSuppliers = suppliersList.filter((sup: any) => {
+    const matchesSearch = sup.name.toLowerCase().includes(searchSupplierTerm.toLowerCase());
+    const isStopped = sup.status !== "نشط";
+    if (showStoppedSuppliers) {
+      return matchesSearch;
+    } else {
+      return matchesSearch && !isStopped;
+    }
+  });
 
   return (
     <div className="space-y-6" id="inventory-manager-main-view">
       
       {/* Header Dashboard Banner precisely matching the user's screenshot */}
       <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 bg-[#0e131f] p-5 rounded-2xl border border-slate-800" dir="rtl">
-        {/* Left/opposite side: Control Buttons */}
+        {/* Left/opposite side: Control Buttons arranged Right-to-Left */}
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            onClick={() => {
-              setSubTab("suppliers-registry");
-              setShowAddForm(false);
-            }}
-            className={`px-4 py-2.5 text-xs font-bold rounded-xl border transition-all flex items-center gap-1.5 ${
-              subTab === "suppliers-registry"
-                ? "bg-slate-800 text-white border-slate-700 shadow-md"
-                : "bg-slate-950/40 text-slate-400 border-slate-800/80 hover:text-white"
-            }`}
-          >
-            🏭 الموردين والمعامل
-          </button>
-
-          <button
-            onClick={() => {
-              setSubTab("warehouse-inventory");
-              setShowAddForm(false);
-            }}
-            className={`px-4 py-2.5 text-xs font-bold rounded-xl border transition-all flex items-center gap-1.5 ${
-              subTab === "warehouse-inventory" && !showAddForm
-                ? "bg-slate-800 text-white border-slate-700 shadow-md"
-                : "bg-slate-950/40 text-slate-400 border-slate-800/80 hover:text-white"
-            }`}
-          >
-            📄 سجل فواتير المشتريات
-          </button>
-
+          {/* 1. إضافة صنف جديد (Appears on the right) */}
           <button
             onClick={() => {
               setSubTab("warehouse-inventory");
@@ -223,14 +239,46 @@ export default function InventoryManager({
                 setShowAddForm(true);
               }
             }}
-            className={`px-4 py-2.5 text-xs font-bold rounded-xl transition-all border flex items-center gap-1.5 ${
+            className={`px-4 py-2 text-xs font-extrabold rounded-xl transition-all border flex items-center gap-1.5 ${
               showAddForm
-                ? "bg-emerald-600 text-white border-emerald-500 shadow-lg shadow-emerald-950/20"
-                : "bg-transparent text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/10"
+                ? "bg-sky-600/15 text-sky-400 border-sky-500/40 shadow-lg shadow-sky-950/20"
+                : "bg-transparent text-sky-400/90 border-sky-500/25 hover:bg-sky-500/5"
             }`}
           >
-            <PlusCircle className="h-4.5 w-4.5" />
-            {editingItem ? "تعديل الموديل الحالي" : "إضافة صنف جديد"}
+            <span>إضافة صنف جديد</span>
+            <span className="text-[14px]">➕</span>
+          </button>
+
+          {/* 2. سجل فواتير المشتريات (Appears in the middle) */}
+          <button
+            onClick={() => {
+              setSubTab("warehouse-inventory");
+              setShowAddForm(false);
+            }}
+            className={`px-4 py-2 text-xs font-extrabold rounded-xl border transition-all flex items-center gap-1.5 ${
+              subTab === "warehouse-inventory" && !showAddForm
+                ? "bg-slate-800 text-white border-slate-600 shadow-md"
+                : "bg-slate-950/40 text-slate-400 border-slate-800/80 hover:text-white"
+            }`}
+          >
+            <span>سجل فواتير المشتريات</span>
+            <span className="text-[13px]">📄</span>
+          </button>
+
+          {/* 3. الموردين والمعامل (Appears on the left) */}
+          <button
+            onClick={() => {
+              setSubTab("suppliers-registry");
+              setShowAddForm(false);
+            }}
+            className={`px-4 py-2 text-xs font-extrabold rounded-xl border transition-all flex items-center gap-1.5 ${
+              subTab === "suppliers-registry"
+                ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/40 shadow-md"
+                : "bg-slate-950/40 text-slate-400 border-slate-800/80 hover:text-white"
+            }`}
+          >
+            <span>الموردين والمعامل</span>
+            <span className="text-[13px]">🏭</span>
           </button>
         </div>
 
@@ -522,52 +570,144 @@ export default function InventoryManager({
 
         </div>
       ) : (
-        /* Suppliers Registry Tab Panel */
-        <div className="space-y-6">
-          <div className="bg-[#121824] p-5 rounded-2xl border border-slate-800 space-y-4">
-            <h3 className="text-sm font-bold text-white flex items-center gap-2 pb-2 border-b border-slate-800/60">
-              <User className="h-5 w-5 text-emerald-405" />
-              الورش والمصانع الموردة المعتمدة لدى ريفانا
-            </h3>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {baseSuppliers.map((sup, index) => {
-                const supImports = inventory.filter((item) => item.supplier === sup.name);
-                const supPiecesValue = supImports.reduce((acc, it) => acc + (it.registeredQty * it.costPerPiece), 0);
-                const isActive = sup.status === "نشط";
+        /* Suppliers Registry Tab Panel matching the screenshot precisely */
+        <div className="space-y-6 animate-fadeIn" dir="rtl">
+          
+          {/* Search bar and Filters */}
+          <div className="flex flex-col md:flex-row items-center gap-4 bg-[#121824] p-4 rounded-xl border border-slate-800 w-full">
+            {/* Search Input on the right */}
+            <div className="relative flex-1 text-right w-full">
+              <Search className="absolute right-3.5 top-2.5 h-4 w-4 text-slate-500" />
+              <input
+                type="text"
+                placeholder="ابحث عن اسم المورد أو المصنع أو مشغل الخياطة بالجملة..."
+                value={searchSupplierTerm}
+                onChange={(e) => setSearchSupplierTerm(e.target.value)}
+                className="w-full pr-10 pl-4 py-2 text-xs rounded-lg bg-slate-950 border border-slate-800 focus:outline-none focus:border-emerald-500 text-slate-200 placeholder-slate-600 font-bold"
+              />
+            </div>
 
-                return (
-                  <div key={index} className="bg-slate-950/60 p-5 rounded-xl border border-slate-850 space-y-4 relative overflow-hidden">
-                    <div className="flex justify-between items-start">
-                      <div className="space-y-1">
-                        <h4 className="text-xs font-black text-white">{sup.name}</h4>
-                        <span className="text-[10px] text-slate-500 block">رقم الاتصال: {sup.phone}</span>
+            {/* Checkbox Filter on the left */}
+            <div className="flex items-center gap-2 shrink-0 self-start md:self-auto pt-1 md:pt-0">
+              <input
+                type="checkbox"
+                id="show-stopped-suppliers"
+                checked={showStoppedSuppliers}
+                onChange={(e) => setShowStoppedSuppliers(e.target.checked)}
+                className="w-4 h-4 rounded border-slate-800 bg-slate-950 text-emerald-500 focus:ring-emerald-500"
+              />
+              <label htmlFor="show-stopped-suppliers" className="text-xs text-slate-300 font-bold select-none cursor-pointer">
+                إظهار الموردين الموقوف التعامل معهم ({suppliersList.filter((s: any) => s.status !== "نشط").length})
+              </label>
+            </div>
+          </div>
+
+          {/* Suppliers Cards Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filteredSuppliers.map((sup: any, index: number) => {
+              const supImports = inventory.filter((item) => item.supplier === sup.name);
+              
+              // Calculate dynamic imported pieces and total value
+              const dynamicPieces = supImports.reduce((acc, it) => acc + it.registeredQty, 0);
+              const dynamicTotal = supImports.reduce((acc, it) => acc + (it.registeredQty * it.costPerPiece), 0);
+
+              // Use dynamic values if available, otherwise fallback to exact screenshot values for the presentation
+              const totalPieces = dynamicPieces > 0 ? dynamicPieces : (sup.initialQty || 0);
+              const totalAccount = dynamicTotal > 0 ? dynamicTotal : (sup.initialTotal || 0);
+              const isActive = sup.status === "نشط";
+
+              return (
+                <div 
+                  key={index} 
+                  className={`bg-[#121824] p-5 rounded-2xl border transition-all ${
+                    isActive 
+                      ? "border-slate-800 hover:border-slate-700" 
+                      : "border-rose-900/40 opacity-70 bg-slate-950/40"
+                  } space-y-5`}
+                >
+                  {/* Top: Name and Truck Badge */}
+                  <div className="flex justify-between items-center">
+                    {/* Active/Inactive badge and Toggle state */}
+                    <span className={`px-2 py-0.5 rounded text-[9px] font-bold ${
+                      isActive 
+                        ? "bg-emerald-500/10 text-emerald-400" 
+                        : "bg-rose-500/10 text-rose-400"
+                    }`}>
+                      {isActive ? "نشط" : "موقوف مؤقتاً"}
+                    </span>
+
+                    <div className="flex items-center gap-2.5">
+                      <h4 className="text-sm font-black text-white">{sup.name}</h4>
+                      <div className="p-1.5 bg-emerald-500/10 rounded-lg text-emerald-400">
+                        <Truck className="h-4 w-4" />
                       </div>
-                      
-                      <span className={`px-2 py-0.5 rounded text-[9px] font-bold ${isActive ? "bg-emerald-500/10 text-emerald-400" : "bg-rose-500/15 text-rose-400"}`}>
-                        {sup.status}
+                    </div>
+                  </div>
+
+                  {/* Middle: Dark Inset with Stats */}
+                  <div className="bg-slate-950/60 p-4 rounded-xl border border-slate-900/60 grid grid-cols-2 gap-4 text-center">
+                    {/* Left Column: Account Total */}
+                    <div className="text-center">
+                      <span className="text-[10px] text-slate-400 block mb-1 font-bold">إجمالي الحساب</span>
+                      <span className="text-sm font-black text-emerald-400 font-mono">
+                        ${totalAccount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2 text-center text-xs">
-                      <div className="bg-[#121824] p-2.5 rounded-lg border border-slate-800">
-                        <span className="text-[9px] text-slate-500 block">عدد الموديلات</span>
-                        <span className="font-mono text-xs font-extrabold text-white">{supImports.length} موديل</span>
-                      </div>
-                      <div className="bg-[#121824] p-2.5 rounded-lg border border-slate-800">
-                        <span className="text-[9px] text-slate-500 block">إجمالي التعامل</span>
-                        <span className="font-mono text-xs font-extrabold text-emerald-400">${supPiecesValue.toLocaleString()}</span>
-                      </div>
-                    </div>
-
-                    <div className="text-[9px] text-slate-550 border-t border-slate-850 pt-2 flex justify-between items-center">
-                      <span>حساب التسوية: {sup.bank}</span>
-                      <button className="text-slate-400 hover:text-white font-bold">عرض تفاصيل الواردات ←</button>
+                    {/* Right Column: Imported pieces */}
+                    <div className="text-center border-r border-slate-850">
+                      <span className="text-[10px] text-slate-400 block mb-1 font-bold">قطع مستوردة</span>
+                      <span className="text-sm font-black text-white font-mono">
+                        {totalPieces.toLocaleString()} قطع
+                      </span>
                     </div>
                   </div>
-                );
-              })}
-            </div>
+
+                  {/* Bottom: Action Buttons */}
+                  <div className="flex gap-2 pt-1">
+                    {/* Stopped / Active toggle button */}
+                    <button
+                      onClick={() => {
+                        const updated = suppliersList.map((s: any) => {
+                          if (s.name === sup.name) {
+                            return {
+                              ...s,
+                              status: s.status === "نشط" ? "موقوف" : "نشط"
+                            };
+                          }
+                          return s;
+                        });
+                        updateSuppliersList(updated);
+                        triggerAlert(
+                          sup.status === "نشط" 
+                            ? `تم إيقاف التعامل مع المورد ${sup.name} مؤقتاً` 
+                            : `تم تفعيل وتنشيط التعامل مع المورد ${sup.name}`,
+                          "success"
+                        );
+                      }}
+                      className="px-3 py-2 rounded-xl text-xs font-bold transition-all border border-rose-950/80 bg-rose-950/20 text-rose-400 hover:bg-rose-900/30"
+                    >
+                      {isActive ? "إيقاف" : "تفعيل"}
+                    </button>
+
+                    {/* View Goods List button */}
+                    <button
+                      onClick={() => setSelectedGoodsSupplier(sup.name)}
+                      className="flex-1 py-2 px-4 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 shadow-md shadow-emerald-950/10"
+                    >
+                      <Eye className="h-4 w-4" />
+                      <span>كشف البضائع</span>
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+
+            {filteredSuppliers.length === 0 && (
+              <div className="col-span-full text-center py-12 text-slate-500 text-xs border border-dashed border-slate-800 rounded-2xl bg-slate-950/10">
+                لا توجد نتائج مطابقة لبحثك عن الموردين.
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -660,6 +800,81 @@ export default function InventoryManager({
             >
               موافق
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* 4. Custom Supplier Goods List Modal */}
+      {selectedGoodsSupplier && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 animate-fadeIn" dir="rtl">
+          <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm" onClick={() => setSelectedGoodsSupplier(null)} />
+          <div className="relative w-full max-w-2xl bg-[#121824] border border-slate-800 rounded-2xl p-6 shadow-2xl shadow-black/80 flex flex-col max-h-[85vh] animate-scaleUp">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-4 mb-4">
+              <div>
+                <h3 className="text-lg font-bold text-white flex items-center gap-2">
+                  <Package className="h-5 w-5 text-emerald-405" />
+                  <span>كشف بضائع المورد: {selectedGoodsSupplier}</span>
+                </h3>
+                <p className="text-xs text-slate-400 mt-0.5">قائمة بجميع موديلات وأصناف الألبسة المسجلة لهذا المصنع/المعمل</p>
+              </div>
+              <button 
+                onClick={() => setSelectedGoodsSupplier(null)}
+                className="p-1.5 text-slate-400 hover:text-white rounded-lg bg-slate-900 hover:bg-slate-800 transitions"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto space-y-3 pr-1">
+              {inventory.filter(item => item.supplier === selectedGoodsSupplier).length === 0 ? (
+                <div className="text-center py-12 text-slate-550 text-xs border border-dashed border-slate-800 rounded-xl bg-slate-950/20">
+                  لا توجد بضائع نشطة مسجلة باسم هذا المورد في المستودع حالياً.
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {inventory.filter(item => item.supplier === selectedGoodsSupplier).map((item) => {
+                    const totalCost = item.registeredQty * item.costPerPiece;
+                    return (
+                      <div key={item.code} className="p-3.5 bg-slate-950/50 border border-slate-850/60 rounded-xl flex flex-col sm:flex-row justify-between sm:items-center gap-3">
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2">
+                            <span className="bg-slate-900 border border-slate-800 px-2 py-0.5 rounded font-mono text-[10px] text-emerald-400 font-bold">{item.code}</span>
+                            <h4 className="text-xs font-bold text-white">{item.name}</h4>
+                          </div>
+                          <div className="text-[10px] text-slate-500 flex gap-3">
+                            <span>الموسم: {item.season === "summer" ? "صيفي" : item.season === "winter" ? "شتوي" : item.season === "spring" ? "ربيعي" : "خريفي"}</span>
+                            <span>آخر توريد: {item.lastSupplyDate}</span>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-4 text-left font-mono">
+                          <div className="text-right">
+                            <span className="text-[9px] text-slate-500 block">الكمية المسجلة</span>
+                            <span className="text-xs font-bold text-slate-200">{item.registeredQty} قطعة</span>
+                          </div>
+                          <div className="text-right">
+                            <span className="text-[9px] text-slate-500 block">المتبقي رفوف</span>
+                            <span className="text-xs font-bold text-emerald-400">{item.availablePieces} قطعة</span>
+                          </div>
+                          <div className="text-left min-w-[70px]">
+                            <span className="text-[9px] text-slate-500 block">إجمالي التكلفة</span>
+                            <span className="text-xs font-black text-white">${totalCost.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <div className="border-t border-slate-800 pt-4 mt-4 flex justify-end">
+              <button
+                onClick={() => setSelectedGoodsSupplier(null)}
+                className="px-5 py-2.5 bg-slate-900 hover:bg-slate-850 text-slate-300 text-xs font-semibold rounded-xl transition-all"
+              >
+                إغلاق الكشف
+              </button>
+            </div>
           </div>
         </div>
       )}

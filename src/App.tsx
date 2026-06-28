@@ -19,6 +19,7 @@ import {
   Menu,
   X
 } from "lucide-react";
+import { testConnection, DEFAULT_SUPABASE_URL, DEFAULT_SUPABASE_KEY } from "./supabaseClient";
 
 // Preloaded mock database matching screenshots perfectly to yield the exact numbers!
 const INITIAL_INVENTORY: PajamaModel[] = [
@@ -228,6 +229,31 @@ const INITIAL_INVOICES: Invoice[] = [
 export default function App() {
   const [activeTab, setActiveTab] = useState<"dashboard" | "expenses" | "sales" | "inventory" | "customers" | "backup">("dashboard");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [supabaseStatus, setSupabaseStatus] = useState<"connecting" | "connected" | "tables-missing" | "error">("connecting");
+
+  // Pre-seed Supabase credentials on start and test the real connection
+  useEffect(() => {
+    if (!localStorage.getItem("REBILA_SUPABASE_URL")) {
+      localStorage.setItem("REBILA_SUPABASE_URL", DEFAULT_SUPABASE_URL);
+    }
+    if (!localStorage.getItem("REBILA_SUPABASE_KEY")) {
+      localStorage.setItem("REBILA_SUPABASE_KEY", DEFAULT_SUPABASE_KEY);
+    }
+
+    testConnection().then((res) => {
+      if (res.success) {
+        if (res.hasStateTable) {
+          setSupabaseStatus("connected");
+        } else {
+          setSupabaseStatus("tables-missing");
+        }
+      } else {
+        setSupabaseStatus("error");
+      }
+    }).catch(() => {
+      setSupabaseStatus("error");
+    });
+  }, [activeTab]); // Re-verify when activeTab changes (e.g. after pasting SQL in backup manager)
 
   // Load state loops
   const [inventory, setInventory] = useState<PajamaModel[]>(() => {
@@ -480,14 +506,46 @@ export default function App() {
           <div className="flex items-center justify-between text-[11px] text-slate-450">
             <span className="font-bold">حالة الربط والشبكة</span>
             <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+              <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
+                supabaseStatus === "connected" ? "bg-emerald-400" :
+                supabaseStatus === "tables-missing" ? "bg-amber-400" :
+                supabaseStatus === "connecting" ? "bg-slate-400" : "bg-rose-400"
+              }`}></span>
+              <span className={`relative inline-flex rounded-full h-2 w-2 ${
+                supabaseStatus === "connected" ? "bg-emerald-500" :
+                supabaseStatus === "tables-missing" ? "bg-amber-500" :
+                supabaseStatus === "connecting" ? "bg-slate-500" : "bg-rose-500"
+              }`}></span>
             </span>
           </div>
-          <div className="mt-1.5 flex items-center gap-1 px-2 py-1 bg-emerald-500/10 border border-emerald-500/15 rounded-lg">
-            <Wifi className="h-3.5 w-3.5 text-emerald-400 shrink-0 animate-bounce" />
-            <span className="text-[10px] text-emerald-400 font-semibold truncate leading-none">سوبابيس: ربط سحابي نشط ⚡</span>
-          </div>
+
+          {supabaseStatus === "connected" && (
+            <div className="mt-1.5 flex items-center gap-1 px-2 py-1 bg-emerald-500/10 border border-emerald-500/15 rounded-lg">
+              <Wifi className="h-3.5 w-3.5 text-emerald-400 shrink-0 animate-pulse" />
+              <span className="text-[10px] text-emerald-400 font-bold truncate leading-none">سوبابيس: متصل ونشط ⚡</span>
+            </div>
+          )}
+
+          {supabaseStatus === "tables-missing" && (
+            <div className="mt-1.5 flex items-center gap-1 px-2 py-1 bg-amber-500/10 border border-amber-500/15 rounded-lg">
+              <Wifi className="h-3.5 w-3.5 text-amber-400 shrink-0 animate-pulse" />
+              <span className="text-[10px] text-amber-400 font-bold truncate leading-none">سوبابيس: بانتظار الجداول ⚠️</span>
+            </div>
+          )}
+
+          {supabaseStatus === "connecting" && (
+            <div className="mt-1.5 flex items-center gap-1 px-2 py-1 bg-slate-500/10 border border-slate-500/15 rounded-lg">
+              <Wifi className="h-3.5 w-3.5 text-slate-400 shrink-0 animate-pulse" />
+              <span className="text-[10px] text-slate-400 font-bold truncate leading-none">جاري فحص الاتصال...</span>
+            </div>
+          )}
+
+          {supabaseStatus === "error" && (
+            <div className="mt-1.5 flex items-center gap-1 px-2 py-1 bg-rose-500/10 border border-rose-500/15 rounded-lg">
+              <Wifi className="h-3.5 w-3.5 text-rose-400 shrink-0" />
+              <span className="text-[10px] text-rose-400 font-bold truncate leading-none">سوبابيس: غير متصل 🔌</span>
+            </div>
+          )}
         </div>
 
       </aside>
